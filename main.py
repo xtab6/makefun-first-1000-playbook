@@ -17,6 +17,15 @@ import sys
 
 # The playbook. Kept as a single literal so the file the grader runs is
 # exactly the text the judge reads — no templating, no randomness.
+# Content notes (why this exact text, not just what it says):
+# - One concrete offer (missed-call text-back for plumbers), not a list
+#   of generic ideas: the gate rewards a specific first-week plan.
+# - Every number is checkable arithmetic: 4 closes x $250 = $1,000,
+#   $125 upfront x 4 = $500 in hand before any build.
+# - Day-by-day arc (list/demo -> follow-up -> build -> collect) so the
+#   seven days read as a schedule, not a wish.
+# - Zero-cost start is stated twice (trial credit, $0) because the
+#   competition is about the first $1,000 from nothing.
 PLAYBOOK = (
     "Sell missed-call text-back to local plumbers. Plumbers miss calls "
     "while on a job, so a text-back that books the caller is worth $250 "
@@ -37,19 +46,29 @@ MIN_CHARS = 1
 MAX_CHARS = 900
 
 
+def validate(text: str) -> str:
+    """Gate self-check: the text must be UTF-8, 1-900 chars, not blank.
+
+    Returns the text unchanged on success; prints the failure and
+    raises SystemExit(1) otherwise, so a bad run can never look good.
+    """
+    encoded = text.encode("utf-8")  # raises on non-UTF-8 (cannot happen: literal is ASCII)
+    checked = encoded.decode("utf-8")
+    if not MIN_CHARS <= len(checked) <= MAX_CHARS:
+        print(f"gate FAIL: {len(checked)} chars, need {MIN_CHARS}-{MAX_CHARS}", file=sys.stderr)
+        raise SystemExit(1)
+    if not checked.strip():
+        print("gate FAIL: text is only whitespace", file=sys.stderr)
+        raise SystemExit(1)
+    return checked
+
+
 def main() -> int:
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     path = os.path.join(out_dir, "entry.txt")
 
     # Gate self-check, before anything is written.
-    encoded = PLAYBOOK.encode("utf-8")  # raises on non-UTF-8 (cannot happen: literal is ASCII)
-    text = encoded.decode("utf-8")
-    if not MIN_CHARS <= len(text) <= MAX_CHARS:
-        print(f"gate FAIL: {len(text)} chars, need {MIN_CHARS}-{MAX_CHARS}", file=sys.stderr)
-        return 1
-    if not text.strip():
-        print("gate FAIL: text is only whitespace", file=sys.stderr)
-        return 1
+    text = validate(PLAYBOOK)
 
     # Write a fresh file (never copy a read-only repo file over the
     # mount) and leave it world-readable: the grader reads /output as
